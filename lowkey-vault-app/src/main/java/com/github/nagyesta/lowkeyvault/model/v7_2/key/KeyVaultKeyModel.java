@@ -9,6 +9,7 @@ import java.util.Map;
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class KeyVaultKeyModel {
+
     @JsonProperty("key")
     private JsonWebKeyModel key;
 
