@@ -1,0 +1,60 @@
+# This workflow will build a Java project with Gradle
+# For more information see: https://help.github.com/actions/language-and-framework-guides/building-and-testing-java-with-gradle
+
+name: JavaTestMain
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'gradle/libs.versions.toml'
+      - 'lowkey-vault-docker/src/docker/Dockerfile'
+
+permissions: read-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Set up build environment
+      - uses: actions/checkout@ec3a7ce113134d7a93b817d10a8272cb61118579 # tag=v2.4.0
+        with:
+          fetch-depth: 0
+      - name: Set up JDK 11
+        uses: actions/setup-java@f0bb91606209742fe3ea40199be2f3ef195ecabf # tag=v2.5.0
+        with:
+          distribution: adopt
+          java-version: 11
+      - uses: actions/cache@937d24475381cd9c75ae6db12cb4e79714b926ed # tag=v2.1.7
+        with:
+          path: |
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-wrapper-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-wrapper-
+      - name: Decode key
+        run: |
+          mkdir -p ~/.gnupg/
+          echo -e "${{ secrets.OSSRH_GPG_SECRET_KEY }}" | base64 --decode > ~/.gnupg/secring.gpg
+      - name: Build with Gradle
+        run: >
+          ./gradlew printVersion build
+      - name: Upload coverage to Codecov - App
+        uses: codecov/codecov-action@11d69070bf0bb19a473235e011c7890707db52de # tag=v2.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          file: ./lowkey-vault-app/build/reports/jacoco/report.xml
+          flags: app
+      - name: Upload coverage to Codecov - Client
+        uses: codecov/codecov-action@11d69070bf0bb19a473235e011c7890707db52de # tag=v2.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          file: ./lowkey-vault-client/build/reports/jacoco/report.xml
+          flags: client
+      - name: Upload coverage to Codecov - Testcontainers
+        uses: codecov/codecov-action@11d69070bf0bb19a473235e011c7890707db52de # tag=v2.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          file: ./lowkey-vault-testcontainers/build/reports/jacoco/report.xml
+          flags: testcontainers
